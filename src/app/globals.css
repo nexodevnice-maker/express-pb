@@ -1,0 +1,3432 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  /* Pas de zoom au double toucher (ADR-067) : sur iPhone, deux touchers
+     rapides sur le pare-brise du diagnostic, une carte ou une pastille
+     zoomaient la page. Le zoom à deux doigts reste possible. */
+  touch-action: manipulation;
+  /* Le rectangle gris que Safari pose sur tout ce qu'on touche se
+     superposait au retour tactile maison (ADR-056) : deux réponses au même
+     geste, dont une en retard. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  /* Corps ≥ 17 px sur mobile, interligne 1.6 (ADR-015) */
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Chiffres (prix, téléphone) en variante tabulaire */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Focus visible, partout, sans exception */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Le site est volontairement clair : on ne bascule pas en sombre
+   (lisibilité dehors, au soleil — « accessible à tous »). */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: var(--color-page);
+    color: var(--color-fg);
+  }
+}
+
+/* ── Le seul motif identitaire autorisé : un filet bleu en biais ≈ 12° ──────
+   (rappel très discret des bandes du van — ADR-014) */
+/* ── Relief du module de demande (ADR-023) ─────────────────────────────────
+   Ombre teintée marine plutôt que grise : sur un fond gris bleuté, une ombre
+   neutre vire au sale. Réservée au module — si tout flotte, plus rien ne
+   ressort. */
+.module-lift {
+  box-shadow:
+    0 22px 50px -18px rgb(194 65 12 / 0.38),
+    0 4px 12px -4px rgb(17 32 66 / 0.12);
+}
+
+/* ── Bord supérieur en biais des bandeaux marine (ADR-023) ─────────────────
+   Écho des bandes diagonales du van. La hauteur du biais est fixe : à 375 px
+   elle donne une pente douce, et le bloc reste un bloc. */
+.slant-top {
+  clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Le balayage de reflet, utilisé par la vitre du titre (ADR-027). */
+@keyframes rs-sweep {
+  to {
+    transform: translateX(55%);
+  }
+}
+
+/* ── Vitre miniature du titre (ADR-027) ────────────────────────────────────
+   Palier « rare » : un hero vu une fois par visite, donc le delice est permis.
+   En CSS et non en JavaScript : une animation CSS tourne hors du thread
+   principal et reste fluide pendant que le hero charge — exactement le moment
+   ou celle-ci joue. transform et opacity uniquement, ease-out marque,
+   cascade de 90 ms, et un seul passage de reflet : pas de boucle. */
+.mini-glass {
+  position: relative;
+  overflow: hidden;
+}
+
+.mini-glass .pane,
+.mini-glass .streak {
+  transform-box: fill-box;
+}
+
+.mini-glass .pane {
+  transform-origin: 55% 70%;
+  animation: rs-pane-in 520ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both;
+}
+
+.mini-glass .streak {
+  transform-origin: 50% 0%;
+  animation: rs-streak-in 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.mini-glass .streak:nth-of-type(1) {
+  animation-delay: 300ms;
+}
+.mini-glass .streak:nth-of-type(2) {
+  animation-delay: 390ms;
+}
+.mini-glass .streak:nth-of-type(3) {
+  animation-delay: 480ms;
+}
+
+.mini-glass::after {
+  content: "";
+  position: absolute;
+  inset: -30% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.85) 50%,
+    transparent 60%
+  );
+  transform: translateX(-60%);
+  animation: rs-sweep 1500ms cubic-bezier(0.33, 0, 0.2, 1) 900ms 1 both;
+}
+
+@keyframes rs-pane-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rs-streak-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18%, -22%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Scan du module de demande (ADR-028) ───────────────────────────────────
+   Sur la vitre, le reflet est blanc : elle est bleue, donc le blanc s y voit.
+   Sur le module, qui est blanc, un reflet blanc serait invisible — le scan y
+   est donc une raie bleue vive doublee d un halo. Declenche une seule fois,
+   a l entree du module dans le champ de vision (classe posee en JS). */
+.module-glass::after {
+  content: "";
+  position: absolute;
+  inset: -30% -55%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(
+      100deg,
+      transparent 47%,
+      rgb(237 119 47 / 0.55) 50%,
+      transparent 53%
+    ),
+    linear-gradient(
+      100deg,
+      transparent 40%,
+      rgb(237 119 47 / 0.14) 50%,
+      transparent 60%
+    );
+  transform: translateX(-60%);
+}
+
+.module-glass.is-scanning::after {
+  animation: rs-scan 1250ms cubic-bezier(0.33, 0, 0.2, 1) 1 both;
+}
+
+@keyframes rs-scan {
+  from {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+/* ── Le verre qui se brise, derrière un mot du titre (ADR-042) ─────────────
+   Même palier que la vitre miniature : un hero vu une fois par visite. Le
+   tracé passe par stroke-dashoffset — c'est la seule manière de faire courir
+   une fissure, et il s'agit de quatorze segments de quelques pixels joués une
+   seule fois, pas d'une boucle. Le point d'impact, lui, ne bouge qu'en
+   transform. */
+.rs-crack path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: rs-crack-draw 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  /* La fissure part du point d'impact : les rayons principaux d'abord,
+     les ramifications ensuite. */
+  animation-delay: calc(260ms + var(--i) * 45ms);
+}
+
+.rs-crack .rs-crack-hit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-crack-hit 300ms cubic-bezier(0.23, 1, 0.32, 1) 160ms both;
+}
+
+@keyframes rs-crack-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rs-crack-hit {
+  from {
+    transform: scale(0.35);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ── Intro : la nuit, la route, l'impact (ADR-108) ─────────────────────────
+   Le voile est peint dès la première image, en CSS pur : la nuit, l'horizon,
+   l'habitacle. La scène 3D se pose dessus quand elle est prête.
+
+   Le départ est piloté par le script d'ouverture, pas par l'animation : une
+   animation CSS est **gelée dans un onglet d'arrière-plan**, un `setTimeout`
+   non. L'animation ci-dessous n'est qu'un filet tardif (14 s). La seconde,
+   d'une milliseconde, rend le voile invisible ET non cliquable : un simple
+   fondu laisserait un écran transparent qui intercepte les clics. */
+.rs-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  /* Sans découpe, Safari sur iPhone peut élargir la page pour inclure ce
+     qui déborde, puis dézoomer (ADR-067). */
+  overflow: hidden;
+  /* Le doigt sert à frapper le verre : ni défilement ni zoom pendant
+     l'intro. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(120% 55% at 42% 47%, rgb(36 46 92 / 0.85) 0%, transparent 62%),
+    linear-gradient(
+      180deg,
+      #02040b 0%,
+      #08112a 40%,
+      #131c3a 48.5%,
+      #05070e 52%,
+      #020308 100%
+    );
+  animation:
+    rs-intro-out 520ms cubic-bezier(0.23, 1, 0.32, 1) 14000ms both,
+    rs-intro-gone 1ms linear 14520ms both;
+}
+
+/* Sans JavaScript, il n'y a pas de scène : pas de voile non plus. */
+html:not(.rs-js) .rs-intro,
+html[data-intro="vue"] .rs-intro {
+  display: none;
+}
+
+html[data-intro="off"] .rs-intro {
+  animation:
+    rs-intro-out 300ms cubic-bezier(0.23, 1, 0.32, 1) both,
+    rs-intro-gone 1ms linear 300ms both;
+}
+
+/* Espace client sur téléphone (ADR-117) : l'intro attend que le compte soit
+   chargé ; le filet tardif lui laisse donc plus de temps. */
+html[data-intro-espace]:not([data-intro]) .rs-intro {
+  animation-delay: 20000ms, 20520ms;
+}
+
+/* L'écran fissuré en image fixe, quand la scène 3D ne peut pas jouer (pas de
+   WebGL 2, « réduire les animations », échec, lenteur) : c'est une image de
+   la scène elle-même. Le logo de verre s'y pose en fondu, le compte se
+   charge dessous. */
+html[data-intro-affiche] .rs-intro {
+  background: #02040b url("/intro/pare-brise-fissure.webp") center / cover no-repeat;
+}
+
+html[data-intro-affiche] :is(.rs-intro-world, .rs-intro-cabin, .rs-intro-aim, .rs-intro-hint) {
+  display: none;
+}
+
+html[data-intro-affiche] .rs-intro-glasslogo {
+  animation: rs-fade-in 600ms ease 200ms both;
+}
+
+html[data-intro-affiche] .rs-intro-sign {
+  animation: rs-fade-in 500ms ease 500ms both;
+}
+
+.rs-intro-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.rs-intro-stage[data-phase="ready"],
+.rs-intro-stage[data-phase="stone"] {
+  cursor: crosshair;
+}
+
+/* La scène 3D arrive en fondu sur le voile, qui en est le croquis. */
+.rs-intro-world {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.rs-intro-stage:not([data-phase="wait"]) .rs-intro-world {
+  opacity: 1;
+}
+
+/* Le choc se sent dans tout le cadre, une fraction de seconde. */
+.rs-intro-stage[data-phase="impact"] .rs-intro-world {
+  animation: rs-intro-jolt 380ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes rs-intro-jolt {
+  15% {
+    translate: -5px 3px;
+  }
+  35% {
+    translate: 4px -2px;
+  }
+  60% {
+    translate: -2px 1px;
+  }
+}
+
+.rs-intro-gl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── L'habitacle ── */
+.rs-intro-cabin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% 46%;
+}
+
+.rs-intro-roof {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9%;
+  background: linear-gradient(#000 0%, rgb(0 0 0 / 0.72) 45%, transparent);
+}
+
+/* Les montants du pare-brise : sur grand écran seulement — sur un téléphone
+   en hauteur, on ne voit que le milieu du vitrage. */
+.rs-intro-pillar {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9vw;
+  background: linear-gradient(90deg, #010205, #060a13);
+}
+
+.rs-intro-pillar-l {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 30% 100%, 0 100%);
+}
+
+.rs-intro-pillar-r {
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 30% 100%, 0 100%);
+  transform: scaleX(-1);
+}
+
+@media (min-width: 48rem) {
+  .rs-intro-pillar {
+    display: block;
+  }
+}
+
+/* Le rétroviseur intérieur : sa tige, puis son boîtier. */
+.rs-intro-rearview {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 3.2%;
+  translate: -50% 0;
+  background: #05070c;
+}
+
+.rs-intro-rearview > span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: clamp(96px, 22vw, 190px);
+  aspect-ratio: 4 / 1.1;
+  translate: -50% 0;
+  border-radius: 10px 10px 22px 22px / 10px 10px 16px 16px;
+  background: linear-gradient(#0b0f18, #04060a);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+.rs-intro-rearview > span::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 7px 7px 17px 17px / 7px 7px 12px 12px;
+  background: linear-gradient(160deg, rgb(120 150 220 / 0.2), transparent 60%);
+}
+
+.rs-intro-dash {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: clamp(64px, 15vh, 150px);
+}
+
+/* ── La consigne ── */
+.rs-intro-aim {
+  position: absolute;
+  left: 44%;
+  top: 41%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 1.5px solid rgb(194 226 249 / 0.75);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rs-intro-stage[data-phase="ready"] .rs-intro-aim {
+  animation: rs-intro-aim 1600ms cubic-bezier(0.23, 1, 0.32, 1) 300ms infinite;
+}
+
+@keyframes rs-intro-aim {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+.rs-intro-hint {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  margin: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-display-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  text-transform: uppercase;
+  color: rgb(214 232 255 / 0.92);
+  text-shadow: 0 0 18px rgb(237 119 47 / 0.7);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.rs-intro-stage[data-phase="ready"] .rs-intro-hint {
+  opacity: 1;
+  transition-delay: 250ms;
+}
+
+.rs-intro-hint-click {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rs-intro-hint-touch {
+    display: none;
+  }
+  .rs-intro-hint-click {
+    display: inline;
+  }
+}
+
+/* ── Le logo ── */
+.rs-intro-mark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* Le logo de verre a son halo dans l'image : plus large que le logo de
+   l'en-tête pour que les lettres, elles, aient la même taille. */
+.rs-intro-glasslogo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  max-width: none;
+  height: auto;
+  translate: -50% -50%;
+  opacity: 0;
+}
+
+.rs-intro-day {
+  opacity: 0;
+}
+
+/* Sous le logo, hors de sa boîte : la boîte est celle du logo, et c'est
+   elle qui va se poser sur le logo de l'en-tête. */
+.rs-intro-sign {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 1.4rem;
+  translate: -50% 0;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  text-transform: uppercase;
+  color: rgb(194 226 249 / 0.85);
+  opacity: 0;
+}
+
+/* Le logo arrive en fondu et se pose. Sans flou animé : un filtre recalculé
+   à chaque image par-dessus la scène 3D faisait sauter des images sur iPhone. */
+.rs-intro-stage[data-phase="logo"] .rs-intro-glasslogo {
+  animation: rs-intro-focus 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rs-intro-stage[data-phase="logo"] .rs-intro-sign {
+  animation: rs-fade-in 500ms ease 350ms both;
+}
+
+@keyframes rs-intro-focus {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* ── La traversée ── on dépasse l'habitacle, on entre dans le blanc du
+   site, le logo de nuit cède la place à celui de l'en-tête. */
+.rs-intro-white {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rs-intro-stage[data-phase="dive"] .rs-intro-white,
+.rs-intro-stage[data-phase="done"] .rs-intro-white {
+  opacity: 1;
+  transition: opacity 650ms cubic-bezier(0.55, 0, 0.45, 1) 250ms;
+}
+
+.rs-intro-stage[data-phase="dive"] .rs-intro-cabin,
+.rs-intro-stage[data-phase="done"] .rs-intro-cabin {
+  scale: 1.6;
+  opacity: 0;
+  transition:
+    scale 900ms cubic-bezier(0.55, 0, 1, 0.45),
+    opacity 600ms ease 200ms;
+}
+
+.rs-intro-stage[data-phase="dive"] .rs-intro-glasslogo,
+.rs-intro-stage[data-phase="done"] .rs-intro-glasslogo {
+  opacity: 1;
+  animation: rs-intro-out 350ms ease 150ms forwards;
+}
+
+.rs-intro-stage[data-phase="dive"] .rs-intro-day,
+.rs-intro-stage[data-phase="done"] .rs-intro-day {
+  animation: rs-fade-in 450ms ease 200ms both;
+}
+
+/* La cadence mesurée, avec `?intro=fps` seulement. */
+.rs-intro-stats {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  left: 0.75rem;
+  z-index: 3;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: rgb(0 0 0 / 0.6);
+  font: 600 0.75rem/1.2 ui-monospace, monospace;
+  color: #7dffa8;
+  pointer-events: none;
+}
+
+/* ── Passer ── */
+.rs-intro-skip {
+  position: absolute;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  translate: -50%;
+  white-space: nowrap;
+  border: 1px solid rgb(194 226 249 / 0.35);
+  border-radius: var(--radius-pill);
+  background: rgb(10 20 48 / 0.6);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e6f0ff;
+  cursor: pointer;
+  animation: rs-fade-in 400ms ease 600ms both;
+}
+
+.rs-intro-stage[data-phase="dive"] .rs-intro-skip,
+.rs-intro-stage[data-phase="done"] .rs-intro-skip {
+  visibility: hidden;
+}
+
+@keyframes rs-intro-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rs-intro-gone {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* ── Curseur de taille du diagnostic (ADR-045) ─────────────────────────────
+   Un `input[type=range]` nu est minuscule et gris. On lui donne la cible
+   tactile de 44 px exigée partout ailleurs, et la pastille de la DA. Les
+   sélecteurs WebKit et Firefox ne peuvent pas être groupés : un sélecteur
+   inconnu invaliderait toute la règle. */
+.rs-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rs-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.rs-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 3px solid #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 2px 10px rgb(17 32 66 / 0.3);
+}
+
+.rs-range::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.rs-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 2px 10px rgb(17 32 66 / 0.3);
+}
+
+/* ── Bandeau de réassurance défilant (ADR-045) ─────────────────────────────
+   Mouvement continu, donc `linear` : toute autre courbe se verrait comme un
+   à-coup à chaque tour. Uniquement `transform`, donc hors du fil principal.
+   La piste contient la liste deux fois et se décale de la moitié : au moment
+   où elle se remet à zéro, l'image est identique, la boucle est invisible. */
+.rs-marquee {
+  overflow: hidden;
+  /* Les bords s'éteignent : la bande sort du champ au lieu d'être coupée. */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 4rem,
+    #000 calc(100% - 4rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 4rem,
+    #000 calc(100% - 4rem),
+    transparent
+  );
+}
+
+.rs-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: rs-marquee 46s linear infinite;
+}
+
+@keyframes rs-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Le défilement s'arrête, l'information reste : la bande se parcourt
+     alors au doigt. On retire le mouvement, pas le contenu. */
+  .rs-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .rs-marquee-track {
+    animation: none;
+  }
+}
+
+/* ── La ligne de points (ADR-083) ──────────────────────────────────────────
+   Le seul délimiteur du site : un seul dessin, partout. Sous le biais de chaque
+   section, et, en court, sous chaque titre. Les points défilent comme un marquage
+   de route : `translate` seul, sur exactement un pas, donc sans à-coup à la reprise
+   et sans redessin. Les variables viennent de `:root` : la taille, le pas et la
+   vitesse ne se règlent qu'ici. */
+:root {
+  --dots-color: var(--color-accent);
+  --dots-size: 2.5px;
+  --dots-pitch: 14px;
+  --dots-speed: 700ms;
+}
+
+.rs-dots,
+.diagonal-rule {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rs-dots::before,
+.diagonal-rule::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--dots-pitch));
+  background: radial-gradient(
+      circle at center,
+      var(--dots-color) var(--dots-size),
+      transparent calc(var(--dots-size) + 0.5px)
+    )
+    0 center / var(--dots-pitch) 100% repeat-x;
+  animation: rs-dots-run var(--dots-speed) linear infinite;
+}
+
+@keyframes rs-dots-run {
+  to {
+    translate: var(--dots-pitch) 0;
+  }
+}
+
+.rs-dots-white,
+.diagonal-rule-white {
+  --dots-color: #fff;
+}
+
+/* Sous le biais : la ligne le suit exactement, 14 px en dessous. Hors biais (après
+   une bande qui défile, déjà une frontière), elle n'a pas lieu d'être. */
+.rs-dots {
+  display: none;
+  position: absolute;
+  left: -24px;
+  width: calc(100% + 48px);
+  top: calc(var(--slant) / 2 + 11px);
+}
+
+main > section + section > .rs-dots,
+.rs-footer > .rs-dots {
+  display: block;
+}
+
+/* L'angle se calcule : il reste juste à toutes les largeurs d'écran. Le côté suit
+   celui du biais, et les points descendent toujours vers le bas de la pente : ils
+   parcourent la page en zigzag, d'un seul fil. */
+main > section + section:nth-of-type(even) > .rs-dots,
+body:has(main > section:last-child:nth-of-type(odd)) .rs-footer > .rs-dots {
+  rotate: calc(-1 * atan2(var(--slant), 100vw));
+}
+
+main > section + section:nth-of-type(even) > .rs-dots::before,
+body:has(main > section:last-child:nth-of-type(odd)) .rs-footer > .rs-dots::before {
+  animation-direction: reverse;
+}
+
+main > section + section:nth-of-type(odd) > .rs-dots,
+.rs-footer > .rs-dots {
+  rotate: atan2(var(--slant), 100vw);
+}
+
+/* Un pied de page sans section juste avant n'a pas de biais. */
+body:not(:has(main > section:last-child)) .rs-footer > .rs-dots {
+  top: 11px;
+  rotate: none;
+}
+
+/* Entre deux maillons du schéma « qui paie quoi » : la même ligne, à la verticale. Les
+   points descendent : ils montrent le sens de la prise en charge. */
+.rs-dotline {
+  --dots-size: 2px;
+  --dots-pitch: 10px;
+  position: relative;
+  display: block;
+  width: 6px;
+  height: 40px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rs-dotline::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--dots-pitch)) 0;
+  background: radial-gradient(
+      circle at center,
+      var(--dots-color) var(--dots-size),
+      transparent calc(var(--dots-size) + 0.5px)
+    )
+    center 0 / 100% var(--dots-pitch) repeat-y;
+  animation: rs-dots-down var(--dots-speed) linear infinite;
+}
+
+@keyframes rs-dots-down {
+  to {
+    translate: 0 var(--dots-pitch);
+  }
+}
+
+/* Sous un titre : la ligne s'efface vers la droite. */
+.diagonal-rule {
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent);
+  mask-image: linear-gradient(90deg, #000 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-dots::before,
+  .diagonal-rule::before,
+  .rs-dotline::before {
+    animation: none;
+  }
+}
+
+/* ── Les grands aplats bleus (ADR-052) ─────────────────────────────────────
+   Ce que la référence fait le plus — 46 éléments en bleu plein sur
+   l'accueil — et ce qui manquait le plus ici. Un halo plus clair dans le
+   coin haut-droit : un aplat parfaitement uniforme paraît plat à l'écran. */
+.rs-blueblock {
+  color: #ffffff;
+  background:
+    radial-gradient(120% 80% at 100% 0%, #f08a3c 0%, transparent 55%),
+    var(--color-accent);
+}
+
+/* Le filet identitaire, en blanc sur un aplat bleu. Déclaré après
+   `.diagonal-rule` pour l'emporter à spécificité égale. */
+/* ── La bande « 0 € » entre deux sections (ADR-072) ────────────────────────
+   Remplace la bande de points. Pleine largeur et sans fondu sur les côtés :
+   c'est une délimitation, elle va d'un bord à l'autre de l'écran. */
+.rs-marquee.rs-zeroband {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.rs-zeroband .rs-marquee-track {
+  animation-duration: 30s;
+}
+
+/* ── Le rétroviseur (ADR-053) ──────────────────────────────────────────────
+   Cotes relevées sur la référence, à l'échelle d'un téléphone : un boîtier
+   de ~200 × 76 px, une glace en retrait de 4 px, un pied de 52 px. */
+.rs-mirror {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* L'ombre portée sur la page, sous le boîtier : sans elle, le
+     rétroviseur paraît peint sur l'écran au lieu de flotter devant. */
+  filter: drop-shadow(0 10px 18px rgb(17 32 66 / 0.28));
+}
+
+/* La platine collée au pare-brise : arrondie seulement en bas, puisqu'elle
+   sort du haut de l'écran comme elle sortirait du haut du vitrage. */
+.rs-mirror-mount {
+  display: block;
+  width: 52px;
+  height: 6px;
+  border-radius: 0 0 6px 6px;
+  background: var(--color-navy);
+}
+
+.rs-mirror-stem {
+  display: block;
+  width: 12px;
+  height: 9px;
+  background: var(--color-navy);
+}
+
+/* Le boîtier. Les deux séries de rayons (horizontaux / verticaux) font
+   l'ovale plus large que haut, et plus rond en bas qu'en haut. */
+.rs-mirror-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 200px;
+  padding: 4px 4px 6px;
+  border-radius: 22px 22px 30px 30px / 18px 18px 26px 26px;
+  background: linear-gradient(180deg, #13406f 0%, var(--color-navy) 55%);
+  /* Un liseré clair sur l'arête haute : le plastique accroche la lumière. */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+/* La glace. Un vrai miroir n'est pas blanc : il reflète, donc il a un
+   dégradé — clair en haut à gauche, bleuté en bas à droite. C'est sur ce
+   dégradé que le reflet blanc se voit passer. */
+.rs-mirror-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 18px 18px 25px 25px / 14px 14px 22px 22px;
+  /* Un peu plus teintée qu'un blanc : le reflet blanc doit avoir quelque
+     chose sur quoi se voir. Le liseré clair de l'arête haute (2ᵉ ombre) fait
+     briller la glace même entre deux passages du reflet. */
+  background: linear-gradient(155deg, #f9fafc 0%, #e6effd 46%, #c8dbf7 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.7),
+    inset 0 2px 0 rgb(255 255 255 / 0.95),
+    inset 0 -7px 14px -8px rgb(194 65 12 / 0.45);
+}
+
+/* Le logo se fond dans la glace : son fond blanc prend la teinte du miroir. */
+.rs-mirror-logo {
+  position: relative;
+  width: 128px;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+/* Le reflet. Une seule bande, inclinée comme les trois obliques du logo.
+   Cycle de 7 s : 1,3 s de passage, puis le miroir se repose. Plus court,
+   le reflet tournerait en boucle et deviendrait une gêne sur un élément
+   qu'on voit en permanence. */
+.rs-mirror-sheen {
+  position: absolute;
+  inset: -40% auto -40% 0;
+  width: 58%;
+  pointer-events: none;
+  /* Deux bandes : une large et douce, une fine et nette juste derrière.
+     C'est ce double reflet qu'on voit passer sur du verre poli. */
+  background:
+    linear-gradient(
+      100deg,
+      transparent 0%,
+      transparent 62%,
+      rgb(255 255 255 / 0.95) 66%,
+      transparent 70%
+    ),
+    linear-gradient(
+      100deg,
+      transparent 0%,
+      rgb(255 255 255 / 0) 22%,
+      rgb(255 255 255 / 0.9) 42%,
+      rgb(255 255 255 / 0) 60%,
+      transparent 100%
+    );
+  transform: translateX(-130%) skewX(-14deg);
+  animation: rs-mirror-sheen 7s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite;
+}
+
+@keyframes rs-mirror-sheen {
+  0% {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+  19% {
+    transform: translateX(330%) skewX(-14deg);
+  }
+  100% {
+    transform: translateX(330%) skewX(-14deg);
+  }
+}
+
+/* L'éclat : il scintille au moment où le reflet atteint le coin de la
+   glace, pas avant — c'est la synchronisation qui le rend vivant. */
+.rs-mirror-glint {
+  position: absolute;
+  top: 5px;
+  right: 16px;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px rgb(237 119 47 / 0.95));
+  transform: scale(0) rotate(0deg);
+  animation: rs-mirror-glint 7s ease-out 1.2s infinite;
+}
+
+@keyframes rs-mirror-glint {
+  0%,
+  13% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  17% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+  24%,
+  100% {
+    transform: scale(0) rotate(90deg);
+    opacity: 0;
+  }
+}
+
+/* Le second éclat, en bas à gauche, un temps après le premier : deux
+   étincelles qui ne s'allument pas ensemble, c'est ce qui fait scintiller
+   plutôt que clignoter. */
+.rs-mirror-glint-2 {
+  top: auto;
+  right: auto;
+  bottom: 7px;
+  left: 20px;
+  width: 10px;
+  height: 10px;
+  animation-delay: 1.75s;
+}
+
+/* La ligne sous la glace : appel et WhatsApp, même numéro (ADR-017). */
+.rs-mirror-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 6px 0;
+  font-size: 0.59375rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.88);
+}
+
+/* Le numéro sous le rétroviseur : écrit petit, mais touché comme un bouton de
+   44 px (2026-11-06). La zone s'étend vers le bas, jamais sur le logo. */
+.rs-mirror-line::before {
+  content: "";
+  position: absolute;
+  inset: -2px -10px -20px;
+}
+
+.rs-mirror-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-accent-bright);
+  box-shadow: 0 0 0 3px rgb(237 119 47 / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Le miroir reste un miroir : sans reflet qui passe, sans éclat. */
+  .rs-mirror-sheen,
+  .rs-mirror-glint {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* ── La bande d'où pend le rétroviseur, et sa route (ADR-053) ──────────────
+   Un dégradé plutôt qu'un aplat : plus clair en haut, là où le pied du
+   rétroviseur touche la vitre, comme le haut d'un pare-brise sous le ciel. */
+.rs-topband {
+  background:
+    radial-gradient(120% 90% at 50% 0%, #f08a3c 0%, transparent 60%),
+    var(--color-accent);
+}
+
+/* Le marquage au sol : des tirets blancs qui défilent sous le rétroviseur.
+   Mouvement continu, donc `linear` — toute autre courbe se verrait comme un
+   à-coup à chaque tirets. Une seule propriété animée : `background-position`
+   sur un élément de quelques pixels de haut, sans incidence mesurable. */
+.rs-road {
+  position: absolute;
+  inset: auto 0 12px 0;
+  height: 4px;
+  background-image: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.55) 0 50%,
+    transparent 50% 100%
+  );
+  background-size: 34px 4px;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 18%,
+    #000 82%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  animation: rs-road 900ms linear infinite;
+}
+
+@keyframes rs-road {
+  to {
+    background-position: -34px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-road {
+    animation: none;
+  }
+}
+
+/* ── Barre de navigation du bas (ADR-053) ───────────────────────────────────
+   Verre dépoli plutôt que blanc plein : le contenu qui défile derrière se
+   devine, la barre fait partie de la page au lieu d'y être collée. */
+.rs-bottom-nav {
+  border-top: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 0.94);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+/* Le disque du rendez-vous, sorti de la barre. */
+.rs-bottom-nav-fab {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 9999px;
+  background: linear-gradient(160deg, #f08a3c 0%, var(--color-accent) 60%);
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 10px 22px -6px rgb(194 65 12 / 0.65);
+  translate: -50% 0;
+  transition: scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+a:active > .rs-bottom-nav-fab {
+  scale: 0.94;
+}
+
+/* ── Le contenu qui arrive au défilement (ADR-051) ─────────────────────────
+   La version générique, celle de tous les sites faits à la va-vite, fait
+   monter chaque bloc de 20 px avec la même durée. Ici la section **se signe
+   avant de parler**, dans notre propre vocabulaire :
+
+     1. la pastille du numéro apparaît ;
+     2. le surtitre s'allume ;
+     3. le titre monte ;
+     4. **le filet en biais se trace** de gauche à droite — c'est le motif
+        identitaire d'ADR-014, et le voir se dessiner vaut toutes les
+        apparitions en fondu ;
+     5. l'éclat éclôt au bout du filet ;
+     6. le contenu suit.
+
+   Rien n'est masqué sans `rs-js`, posée sur <html> par le script d'intro
+   avant la première peinture : sans JavaScript, la page se lit normalement.
+   On ne cache jamais du texte derrière une animation qui peut ne pas venir. */
+/* Depuis ADR-065, **calqué sur la référence** (0impact.fr, valeurs lues
+   dans son code le 2026-10-31) — chaque élément arrive quand lui-même entre
+   dans l'écran (le moteur des apparitions pose `data-rv="in"` et le retard) :
+     - un bloc monte de **32 px** en fondu, en **900 ms** ;
+     - un titre **glisse de derrière son masque** (voir `.rs-mask`) ;
+     - une seule courbe pour tout : `cubic-bezier(0.16, 1, 0.3, 1)`, un
+       départ franc et une pose très longue — c'est cette fin qui donne
+       l'impression que les éléments « se glissent » en place.
+   Le grossissement d'ADR-060 est abandonné : la référence n'en a pas, et
+   c'est lui qui faisait « surgir » au lieu de « glisser ». */
+/* Depuis ADR-096, une section ne fait plus monter ses blocs d'un tenant :
+   ce sont **ses textes** qui arrivent, un par un. Restent chorégraphiés ici
+   les morceaux qui ne sont pas un simple texte : l'en-tête de section
+   (numéro, surtitre, titre, filet, chapeau), les rideaux (cartes, carte de
+   la zone) et les rangées en cascade. Ils sont cachés tant qu'ils ne sont
+   pas arrivés, et c'est le moteur unique des apparitions (`Reveal`, ADR-097)
+   qui les fait arriver, en posant `data-rv="in"` et leur retard `--rv-d`. */
+.rs-js .rs-in [data-stagger] > * {
+  opacity: 0;
+}
+
+/* Plus cinématographique (ADR-066) : 1 300 ms au lieu de 900, 48 px au lieu
+   de 32. La « mise au point » (l'élément arrivait flou) est retirée par
+   ADR-096 : un texte doit arriver net. */
+.rs-js .rs-in [data-stagger] > [data-rv="in"] {
+  animation: rs-come 1300ms cubic-bezier(0.16, 1, 0.3, 1) var(--rv-d, 0ms) both;
+}
+
+@keyframes rs-come {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Le rideau (ADR-066) : images, carte, panneaux et cartes se dévoilent de
+   bas en haut, comme un rideau qu'on lève, au lieu d'un fondu. `clip-path`
+   seulement — rien n'est recalculé, la carte reste à sa place pendant que
+   sa découpe s'ouvre. Les marges négatives de la découpe laissent passer
+   l'ombre portée et le support des panneaux une fois le rideau levé. */
+.rs-js .rs-in .rs-curtain {
+  opacity: 0;
+}
+
+.rs-js .rs-in .rs-curtain[data-rv="in"] {
+  animation: rs-curtain 1400ms cubic-bezier(0.16, 1, 0.3, 1) var(--rv-d, 0ms) both;
+}
+
+@keyframes rs-curtain {
+  from {
+    opacity: 1;
+    clip-path: inset(100% -40px -60px -40px);
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-40px -40px -60px -40px);
+    transform: none;
+  }
+}
+
+/* L'en-tête de section ne monte pas d'un bloc : ce sont ses pièces qui
+   arrivent, chacune à sa façon. */
+.rs-js .rs-in > .rs-head {
+  opacity: 1;
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] {
+  animation: none;
+}
+
+/* Le masque. Le titre est rangé **juste sous sa propre ligne**, hors de vue
+   (105 % de sa hauteur), et remonte en 950 ms : on le voit sortir de la
+   page. Le masque déborde d'un cheveu en haut et en bas, pour ne rogner ni
+   un accent de capitale ni un jambage. */
+.rs-mask {
+  display: block;
+  overflow: hidden;
+  margin-block: -0.1em;
+  padding-block: 0.1em;
+}
+
+.rs-mask > span {
+  display: block;
+}
+
+.rs-js .rs-in .rs-mask > span {
+  transform: translateY(105%);
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] .rs-mask > span {
+  animation: rs-line-up 1200ms cubic-bezier(0.16, 1, 0.3, 1) var(--rv-hd, 0ms) both;
+}
+
+/* Le titre sort de son masque, net (ADR-066, sans flou depuis ADR-096). */
+@keyframes rs-line-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Le chapeau suit son titre de 250 ms : un temps de plus, plan après plan. */
+.rs-js .rs-in .rs-head-lead {
+  opacity: 0;
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] .rs-head-lead {
+  animation: rs-come 1300ms cubic-bezier(0.16, 1, 0.3, 1)
+    calc(var(--rv-hd, 0ms) + 250ms) both;
+}
+
+/* Le numéro et son surtitre, avant le titre. Ce sont des textes : 900 ms
+   au moins (ADR-096), au lieu de 560 et 600. */
+.rs-js .rs-in .rs-sec-head > * {
+  opacity: 0;
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] .rs-sec-head > *:first-child {
+  animation: rs-pop 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--rv-hd, 0ms) both;
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] .rs-sec-head > *:last-child {
+  animation: rs-fade-in 900ms cubic-bezier(0.33, 1, 0.68, 1)
+    calc(var(--rv-hd, 0ms) + 80ms) both;
+}
+
+@keyframes rs-pop {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Le filet se trace. `skewX` est conservé dans les deux images-clés : une
+   transformation en remplace une autre, elle ne s'y ajoute pas — sans le
+   répéter, le filet perdrait son biais le temps de l'animation. */
+.rs-js .rs-in .rs-head .diagonal-rule {
+  clip-path: inset(0 100% 0 0);
+}
+
+.rs-js .rs-in .rs-head[data-rv="in"] .diagonal-rule {
+  animation: rs-draw-rule 900ms cubic-bezier(0.16, 1, 0.3, 1)
+    calc(var(--rv-hd, 0ms) + 300ms) both;
+}
+
+@keyframes rs-draw-rule {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Tout est là, tout de suite. Le défilement ne déclenche plus rien. */
+  .rs-js .rs-in > *,
+  .rs-js .rs-in .rs-sec-head > *,
+  .rs-js .rs-in .rs-head-lead,
+  .rs-js .rs-in [data-stagger] > * {
+    opacity: 1;
+    animation: none;
+  }
+  .rs-js .rs-in .rs-mask > span {
+    transform: none;
+    animation: none;
+  }
+  .rs-js .rs-in .rs-head .diagonal-rule {
+    clip-path: none;
+    animation: none;
+  }
+}
+
+/* ── Le hero se met en page à la fin de l'intro (ADR-065) ──────────────────
+   La séquence de la référence, à la milliseconde, déclenchée quand le
+   voile de l'intro s'en va (`data-intro` passe à « off », ou vaut déjà
+   « vue » si l'intro a été vue dans cet onglet) :
+     0,10 s / 0,19 s / 0,28 s  les trois lignes du titre sortent de leur
+                               masque, 900 ms chacune ;
+     0,30 s                    le filet se trace ;
+     0,35 s                    le paragraphe monte de 16 px (700 ms) ;
+     0,45 s                    le bouton WhatsApp (grand écran) ;
+     0,55 s                    le module de demande.
+   Tant que l'intro joue, tout attend à sa position de départ : rien ne
+   s'anime derrière le voile pour rien.
+   Sans JavaScript (`rs-js` absente), rien n'est masqué. */
+.rs-hero-line {
+  display: block;
+  overflow: hidden;
+  margin-block: -0.08em;
+  padding-block: 0.08em;
+}
+
+.rs-hero-line > span {
+  display: block;
+}
+
+.rs-js .rs-hero-line > span {
+  transform: translateY(110%);
+}
+
+.rs-js .rs-hero-in {
+  opacity: 0;
+}
+
+/* Ralenti par ADR-066 : 1,2 s par ligne, 140 ms entre deux lignes, et la
+   photo qui se dévoile en premier, comme un plan d'ouverture. */
+html.rs-js[data-intro] .rs-hero-line > span {
+  animation: rs-line-up 1200ms cubic-bezier(0.16, 1, 0.3, 1)
+    calc(250ms + var(--i, 0) * 140ms) both;
+}
+
+html.rs-js[data-intro] .rs-hero-in {
+  animation: rs-hero-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+}
+
+html.rs-js[data-intro] .rs-hero-rule {
+  animation: rs-draw-rule 1000ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
+}
+
+/* La photo du hero : un rideau qui se lève sur la scène, puis le recul
+   lent de l'image derrière lui. */
+html.rs-js[data-intro] .rs-hero-photo {
+  animation: rs-hero-photo 1500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+html.rs-js[data-intro] .rs-hero-photo img {
+  animation: rs-hero-photo-img 2200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rs-js .rs-hero-photo {
+  clip-path: inset(100% 0 0 0);
+}
+
+@keyframes rs-hero-photo {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes rs-hero-photo-img {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.rs-js .rs-hero-rule {
+  clip-path: inset(0 100% 0 0);
+}
+
+/* La vitre du titre attend la fin de l'intro, comme le reste du hero : une
+   animation en pause ne consomme pas son délai, elle part donc au moment
+   où son titre sort du masque. */
+html.rs-js:not([data-intro]) .mini-glass .pane,
+html.rs-js:not([data-intro]) .mini-glass .streak,
+html.rs-js:not([data-intro]) .mini-glass::after {
+  animation-play-state: paused;
+}
+
+@keyframes rs-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Déclaré après les règles du hero, pour l'emporter à spécificité égale :
+   sans mouvement, le hero est là tout de suite, sans attendre l'intro (qui
+   n'est pas jouée). */
+@media (prefers-reduced-motion: reduce) {
+  .rs-js .rs-hero-line > span {
+    transform: none;
+    animation: none;
+  }
+  .rs-js .rs-hero-in {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .rs-js .rs-hero-rule {
+    clip-path: none;
+    animation: none;
+  }
+  .rs-js .rs-hero-photo,
+  .rs-js .rs-hero-photo img {
+    clip-path: none;
+    transform: none;
+    animation: none;
+  }
+  .rs-js .rs-in .rs-curtain {
+    opacity: 1;
+    clip-path: none;
+    animation: none;
+  }
+}
+
+/* ── Les apparitions : un seul système, partout (ADR-096, ADR-097) ─────────
+   Site, espace client, application installée, administration : **le même
+   comportement, les mêmes valeurs, un seul moteur** (`Reveal`,
+   `src/components/Reveal.tsx`).
+
+   1. **On ouvre une page** : le premier écran fait son entrée.
+        - au tout premier chargement, **sans fondu** : le texte est peint dès
+          la première image et glisse en place, les titres sortent de leur
+          fente. Un fondu ferait compter le texte par Google à la fin de son
+          animation (LCP mesuré de 0,23 à 1,5 s, ADR-096) ;
+        - quand on change d'écran ensuite (onglet de l'espace, lien), entrée
+          complète, avec fondu : le LCP ne compte que le premier chargement.
+   2. **On descend** : chaque texte arrive quand il entre dans l'écran, une
+      seule fois, avec fondu. Ce qui entre ensemble arrive dans l'ordre de
+      lecture, 110 ms d'écart.
+   3. **Un contenu change sans changer d'écran** (recherche, filtre) : il est
+      là tout de suite, il répond à un geste.
+
+   Mouvements (jamais moins de 900 ms, jamais de flou) :
+     - texte (paragraphe, élément de liste, légende, tableau) : fondu 1 000 ms
+       et montée de 24 px en 1 100 ms ;
+     - titre : il **sort de sa fente**, 1 200 ms ;
+     - filet : il se trace ;
+     - en-tête de section, carte en rideau, rangée en cascade : leurs
+       chorégraphies propres (bloc « Le contenu qui arrive au défilement »),
+       déclenchées par le même moteur.
+
+   États (attribut `data-rv`, posé par le moteur seul) :
+     - aucun : entrée de chargement, ou rien ;
+     - `wait` : sous l'écran, en attente ;
+     - `in` : en entrée ;
+     - `still` : arrivé sans animation (contenu changé sur place).
+
+   Jamais animé (on doit pouvoir s'en servir tout de suite) : l'en-tête, la
+   barre du bas, les menus, les formulaires, les fenêtres, les boutons, les
+   messages d'état et d'erreur, les listes de suggestions, la barre des
+   onglets, le contenu d'une question déroulée, le décor (`aria-hidden`), le
+   hero de l'accueil (chorégraphie à part), et tout bloc marqué `data-rv-off`.
+   Un bloc fait de simples `span` adhère avec la classe `rs-rv`.
+
+   Rien n'est masqué sans JavaScript, ni à l'impression, ni si l'appareil
+   demande moins d'animations. */
+/* Le retard d'un élément n'est qu'à lui : déclaré non héritable, il ne se
+   transmet pas au texte d'une carte, qui repartirait sinon en arrière au
+   milieu de son entrée quand la carte reçoit le sien. L'en-tête de section
+   transmet le sien à ses pièces par `--rv-hd`, qui hérite. */
+@property --rv-d {
+  syntax: "<time>";
+  inherits: false;
+  initial-value: 0ms;
+}
+
+:root {
+  --rv-fade: 1000ms;
+  --rv-dur: 1100ms;
+  --rv-dur-title: 1200ms;
+  --rv-rise: 24px;
+  /* La courbe de tout le site : départ franc, pose très longue. */
+  --rv-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Le fondu, plus doux : on voit le texte se poser pendant toute la durée,
+     au lieu de le trouver déjà là au premier tiers. */
+  --rv-ease-fade: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Tant que l'intro joue, rien ne part derrière le voile. */
+html.rs-js:not([data-intro]) {
+  --rv-play: paused;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Qui est un texte (`--rv: 1`, lu par le moteur) — et son entrée de
+     chargement. Posé à 0 sur tout le reste plutôt que laissé hériter : le
+     `p` d'un `li` n'est pas un second texte, c'est le `li` qui arrive. Sous
+     `:where()` : spécificité nulle, une animation propre à un composant
+     l'emporte toujours, et le moteur la laisse tranquille. */
+  :where(main, .rs-footer) * {
+    --rv: 0;
+  }
+
+  :where(html.rs-js :is(main, .rs-footer) :is(
+      h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, dt, dd, summary, caption,
+      table, .rs-rv
+    ):not(
+      .rs-hero-in, .rs-hero-line, [role="alert"], [role="status"], [aria-live],
+      [aria-hidden="true"], [data-rv-off], details > :not(summary),
+      .rs-curtain, [data-stagger] > *
+    ):not(:is(
+      .rs-head, .rs-hero-in, .rs-hero-line, nav, form, dialog, button,
+      [role="dialog"], [role="listbox"], [role="menu"], [role="tablist"],
+      [role="alert"], [role="status"], [aria-live],
+      [aria-hidden="true"], [data-rv-off], details > :not(summary)
+    ) *):not(:is(
+      h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, dt, dd, summary, caption,
+      table, .rs-rv
+    ):not(.rs-curtain, [data-stagger] > *) *)) {
+    --rv: 1;
+    animation: var(--rv-load, rs-rv-settle) var(--rv-load-dur, var(--rv-dur))
+      var(--rv-ease) var(--rv-d, 0ms) backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+
+  :where(html.rs-js :is(main, .rs-footer) .diagonal-rule:not(.rs-hero-rule):not(:is(
+      .rs-head, .rs-hero-in, .rs-hero-line, nav, form, dialog, button,
+      [role="dialog"], [role="listbox"], [role="menu"], [role="tablist"],
+      [role="alert"], [role="status"], [aria-live],
+      [aria-hidden="true"], [data-rv-off], details > :not(summary)
+    ) *)) {
+    --rv: 1;
+    animation: rs-rv-draw var(--rv-dur) var(--rv-ease)
+      calc(var(--rv-d, 0ms) + 260ms) backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+
+  /* Au chargement, un titre sort de sa fente. */
+  :where(main, .rs-footer) :is(h1, h2, h3, h4, h5, h6) {
+    --rv-load: rs-rv-slot;
+    --rv-load-dur: var(--rv-dur-title);
+  }
+
+  /* En attente, sous l'écran. */
+  html.rs-js [data-rv="wait"] {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+
+  /* Arrivé sans animation : contenu changé sur place. */
+  html.rs-js [data-rv="still"] {
+    animation: none;
+  }
+
+  /* En entrée, avec fondu. */
+  html.rs-js [data-rv="in"] {
+    animation:
+      rs-rv-fade var(--rv-fade) var(--rv-ease-fade) var(--rv-d, 0ms) backwards,
+      rs-rv-rise var(--rv-dur) var(--rv-ease) var(--rv-d, 0ms) backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+
+  html.rs-js :is(h1, h2, h3, h4, h5, h6)[data-rv="in"] {
+    animation:
+      rs-rv-fade var(--rv-fade) var(--rv-ease-fade) var(--rv-d, 0ms) backwards,
+      rs-rv-slot var(--rv-dur-title) var(--rv-ease) var(--rv-d, 0ms) backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+
+  html.rs-js .diagonal-rule[data-rv="in"] {
+    animation: rs-rv-draw var(--rv-dur) var(--rv-ease)
+      calc(var(--rv-d, 0ms) + 260ms) backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+}
+
+/* Toutes ces images-clés n'ont qu'un point de départ, et un remplissage
+   `backwards` : pendant le retard l'élément attend à sa position de départ,
+   et une fois arrivé il ne garde **aucune** trace de l'animation — ni
+   opacité forcée, ni transformation, ni découpe. Une opacité propre au
+   composant (un texte à 70 %) est donc rendue telle quelle à l'arrivée. */
+@keyframes rs-rv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rs-rv-rise {
+  from {
+    transform: translate3d(0, var(--rv-rise), 0);
+  }
+}
+
+/* L'entrée de chargement : sans fondu, le texte est là dès la première
+   image et glisse de 16 px. */
+@keyframes rs-rv-settle {
+  from {
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+/* La fente : le titre part d'une hauteur entière plus bas, et seule la
+   partie déjà remontée au-dessus de sa base est peinte. Découpe et
+   déplacement suivent la même courbe : le bord de la fente reste fixe à
+   l'écran, 0,3 em sous la base, pour ne rogner ni un jambage (g, p, ç) ni
+   l'accent d'une capitale (É), qui débordent d'un titre serré. */
+@keyframes rs-rv-slot {
+  from {
+    transform: translate3d(0, 100%, 0);
+    clip-path: inset(-1em -1em calc(100% - 0.3em) -1em);
+  }
+  to {
+    clip-path: inset(-1em -1em -0.3em -1em);
+  }
+}
+
+@keyframes rs-rv-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ── La carte en hologramme (ADR-100) ─────────────────────────────────────────
+   Un écran sombre, la France en points lumineux, penchée en 3D. Le cycle des
+   couleurs (10 s, en SMIL dans le composant) : bleu, le faisceau peint le
+   bleu-blanc-rouge de gauche à droite (2,4 s), tricolore, le faisceau rend le
+   bleu de droite à gauche. Tout est lent et sans à-coup : c'est la
+   satisfaction de regarder quelque chose se transformer (MOTION_LANGUAGE,
+   « Effet visuel »). Moins d'animations demandé : bleue et immobile. */
+.rs-holo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  padding: 1.25rem 1rem 1rem;
+  background: radial-gradient(120% 90% at 50% 0%, #143c75 0%, #0a1d3a 55%, #060f22 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(130 180 255 / 0.22),
+    0 30px 60px -30px rgb(10 20 48 / 0.75),
+    0 0 60px -14px rgb(40 110 255 / 0.45);
+}
+
+/* La grille de l'écran, qui s'efface vers les bords. */
+.rs-holo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgb(130 180 255 / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(130 180 255 / 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+/* Les lignes de balayage, par-dessus tout. */
+.rs-holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 3px);
+}
+
+.rs-holo-comet {
+  stroke-dasharray: 60 940;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px rgb(200 230 255 / 0.95));
+}
+
+.rs-holo-edge {
+  opacity: 0.75;
+  filter: drop-shadow(0 0 1.5px rgb(140 190 255 / 0.9));
+}
+
+.rs-holo-tag {
+  background: rgb(61 116 255 / 0.85);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    0 0 18px rgb(61 116 255 / 0.6);
+}
+
+/* L'hologramme posé, penché vers l'arrière. */
+.rs-holo-stage {
+  transform: perspective(900px) rotateX(9deg);
+  transform-origin: 50% 60%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Il oscille, lentement, et flotte. */
+  .rs-holo-stage {
+    animation: rs-holo-sway 14s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+
+  .rs-holo-map {
+    animation: rs-holo-float 7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+
+  .rs-holo-edge {
+    animation: rs-holo-edge 4s ease-in-out infinite alternate;
+  }
+
+  .rs-holo-comet {
+    opacity: 1;
+    animation: rs-holo-comet 16s linear infinite;
+  }
+
+  .rs-holo-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rs-holo-ping 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .rs-holo-ping-2 {
+    animation-delay: 1.8s;
+  }
+}
+
+/* Moins d'animations : le tricolore et le faisceau (animés en SMIL, que le
+   CSS ne peut pas arrêter) ne sont pas affichés. */
+@media (prefers-reduced-motion: reduce) {
+  .rs-holo-tri,
+  .rs-holo-beam,
+  .rs-holo-comet {
+    display: none;
+  }
+}
+
+@keyframes rs-holo-sway {
+  from {
+    transform: perspective(900px) rotateX(9deg) rotateY(-5deg);
+  }
+  to {
+    transform: perspective(900px) rotateX(9deg) rotateY(5deg);
+  }
+}
+
+@keyframes rs-holo-float {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes rs-holo-edge {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes rs-holo-comet {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+@keyframes rs-holo-ping {
+  from {
+    opacity: 0.85;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+/* ── Le cadre de la scène du pare-brise (ADR-101) ────────────────────────────
+   Un écran posé : une arête de lumière en dégradé (verre éclairé en haut à
+   gauche, bleu de la marque en bas), une ombre douce en deux couches, une
+   lueur bleue à peine. Le cadre est au-dessus de la scène mais laisse passer
+   le toucher. */
+.rs-scene-frame {
+  box-shadow:
+    0 1px 2px rgb(10 20 48 / 0.08),
+    0 24px 48px -24px rgb(17 32 66 / 0.45),
+    0 0 40px -18px rgb(194 65 12 / 0.35);
+}
+
+.rs-scene-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.85), rgb(160 200 255 / 0.35) 35%, rgb(194 65 12 / 0.55));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ── Le petit cookie et sa gestion (ADR-103) ─────────────────────────────────
+   Un bouton rond, en verre, dans le coin bas gauche ; au-dessus de la barre du
+   bas sur téléphone. Il arrive en roulant, une fois l'intro passée, et se
+   dandine au survol. Le panneau est la feuille du bas de l'espace (`Sheet`). */
+.rs-cookie-btn {
+  position: fixed;
+  left: 0.875rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.82);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 0 0 1px rgb(194 65 12 / 0.14),
+    0 10px 24px -12px rgb(17 32 66 / 0.55);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 768px) {
+  .rs-cookie-btn {
+    left: 1.25rem;
+    bottom: 1.25rem;
+  }
+}
+
+.rs-cookie-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.rs-cookie-btn:active {
+  transform: scale(0.94);
+}
+
+.rs-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  transition: background-color 240ms ease;
+}
+
+.rs-switch[aria-checked="true"] {
+  background: var(--color-accent);
+}
+
+.rs-switch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.rs-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(10 20 48 / 0.25);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rs-switch[aria-checked="true"] .rs-switch-knob {
+  transform: translateX(20px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rs-cookie-btn {
+    animation: rs-cookie-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 1.2s backwards;
+    animation-play-state: var(--rv-play, running);
+  }
+
+  @media (hover: hover) {
+    .rs-cookie-btn:hover .rs-cookie-icon {
+      animation: rs-cookie-wiggle 700ms ease-in-out;
+    }
+  }
+}
+
+@keyframes rs-cookie-in {
+  from {
+    opacity: 0;
+    transform: translateX(-70px) rotate(-240deg);
+  }
+}
+
+@keyframes rs-cookie-wiggle {
+  25% {
+    transform: rotate(-12deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+}
+
+/* ── Page de contrôle (/diagnostic, ADR-098) ─────────────────────────────────
+   Une barre qui avance en boucle, **volontairement hors de la préférence
+   « moins d'animations »** : elle sert à voir si le navigateur fait tourner les
+   animations, quoi qu'on lui ait demandé. */
+.rs-diag-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+}
+
+.rs-diag-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+  transform-origin: left center;
+  animation: rs-diag 1.6s linear infinite;
+}
+
+/* Plus forte que la règle « moins d'animations » (`*`, même `!important`) : la
+   barre témoin mesure le navigateur, pas ce réglage. */
+.rs-diag-bar {
+  animation-duration: 1.6s !important;
+  animation-iteration-count: infinite !important;
+}
+
+@keyframes rs-diag {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ── Moins d'animations demandé ────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .mini-glass::after,
+  .module-glass.is-scanning::after {
+    animation: none;
+  }
+  .mini-glass::after,
+  .module-glass::after {
+    opacity: 0;
+  }
+  /* La vitre apparait, mais elle ne bouge pas. */
+  .mini-glass .pane,
+  .mini-glass .streak {
+    animation: rs-fade-in 260ms ease both;
+    transform: none;
+  }
+  /* Aucune intro : trois secondes de voile pour du pur agrement, c est
+     exactement ce que cette preference demande d eviter. */
+  .rs-intro {
+    display: none;
+  }
+  /* Sauf dans l'espace client sur téléphone (ADR-117) : l'écran fissuré en
+     image fixe, sans mouvement, le temps que le compte se charge. */
+  html[data-intro-affiche] .rs-intro {
+    display: block;
+  }
+  /* La fissure est la, mais elle ne court pas. */
+  .rs-crack path {
+    stroke-dashoffset: 0;
+    animation: rs-fade-in 260ms ease both;
+  }
+  .rs-crack .rs-crack-hit {
+    transform: none;
+    animation: rs-fade-in 260ms ease both;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes rs-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Cibles tactiles ≥ 44 px ────────────────────────────────────────────────── */
+a,
+button {
+  touch-action: manipulation;
+}
+
+/* Lisibilité (ADR-034) : des titres aux lignes équilibrées, et des
+   paragraphes sans mot orphelin en fin de bloc. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+}
+
+/* ── Titres en Saira (ADR-055) ─────────────────────────────────────────────
+   Saira élargie à 112 % : la lettre des compteurs et des plaques, celle d'un
+   tableau de bord. Réservée aux titres et aux montants — le texte courant
+   reste en Source Sans 3, plus lisible en paragraphe sur un téléphone. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+  }
+}
+
+/* L'utilitaire `font-display` vient du jeton ; la largeur l'accompagne. */
+.font-display {
+  font-stretch: 112%;
+}
+
+/* ── Cartes en verre (ADR-056) ─────────────────────────────────────────────
+   Trois choses font qu'une carte se lit comme une plaque de verre posée sur
+   la page, et non comme un rectangle blanc :
+     1. un dégradé très léger, blanc en haut à gauche, bleuté en bas à droite
+        — la lumière tombe d'un côté ;
+     2. une arête haute plus claire que le reste (ombre interne blanche) et un
+        liseré bleu d'un cheveu tout autour ;
+     3. un reflet en biais, double comme celui du rétroviseur, au même angle
+        que les obliques du logo.
+   L'ombre portée est teintée marine : une ombre grise salit le bleu pâle. */
+.rs-glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(160deg, #ffffff 0%, #f8f9fc 55%, #f1f3f8 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgb(194 65 12 / 0.11),
+    0 1px 2px rgb(17 32 66 / 0.05),
+    0 18px 36px -24px rgb(17 32 66 / 0.42);
+}
+
+.rs-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 0 54%,
+    rgb(255 255 255 / 0.9) 54% 56.5%,
+    transparent 56.5% 60%,
+    rgb(255 255 255 / 0.55) 60% 68%,
+    transparent 68% 100%
+  );
+}
+
+/* ── Retour tactile (ADR-056) ──────────────────────────────────────────────
+   Tout ce qu'on touche s'enfonce d'un cheveu sous le doigt : c'est la preuve
+   que le site a entendu, avant même que la page change. 0.97, jamais moins —
+   au-delà, l'élément paraît rétrécir au lieu de s'enfoncer.
+   `.rs-press` porte aussi les transitions de couleur des boutons : une
+   transition en remplace une autre, elle ne s'y ajoute pas. */
+.rs-press {
+  transition:
+    scale 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    filter 150ms ease;
+}
+
+:is(button, summary, [role="tab"], .rs-press):active:not(:disabled) {
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Le retour reste, sans mouvement : l'élément s'assombrit à peine. */
+  :is(button, summary, [role="tab"], .rs-press):active:not(:disabled) {
+    scale: none;
+    opacity: 0.82;
+  }
+}
+
+/* ── Bords en biais entre sections (ADR-057) ───────────────────────────────
+   Les bandes en biais du van, en grand : chaque section qui en suit une
+   autre remonte de la hauteur du biais et rogne le coin **opposé** à la
+   jonction de la trame. Le coin haut reste donc pile sur la jonction, là où
+   les deux moitiés du disque de points se rejoignent (ADR-054) ; seul le
+   disque de la section du dessus remonte d'autant, pour retomber sur ce
+   coin. Le biais ne se voit qu'entre deux fonds différents — entre deux
+   blancs, il n'y a rien à voir, et c'est voulu. */
+:root {
+  --slant: 28px;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --slant: 56px;
+  }
+}
+
+main > section + section {
+  margin-top: calc(-1 * var(--slant));
+  padding-top: var(--slant);
+}
+
+/* Section paire : la jonction est à droite, le coin gauche descend. */
+main > section + section:nth-of-type(even) {
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+}
+
+/* Section impaire : la jonction est à gauche, le coin droit descend. */
+main > section + section:nth-of-type(odd) {
+  clip-path: polygon(0 0, 100% var(--slant), 100% 100%, 0 100%);
+}
+
+/* ── En-têtes de section, deux variantes de plus (ADR-057) ─────────────────
+   Le grand numéro évidé : le numéro devient la pièce graphique de la
+   section, au lieu d'une pastille. Le trait seul, sans remplissage, pour
+   qu'il pèse sans voler la vedette au titre. */
+.rs-big-n {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 0.78;
+  letter-spacing: -0.03em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-accent);
+}
+
+.rs-big-n-light {
+  -webkit-text-stroke-color: #ffffff;
+}
+
+@media (min-width: 40rem) {
+  .rs-big-n {
+    font-size: 6rem;
+  }
+}
+
+/* ── Le rétroviseur se replie au défilement (ADR-056) ──────────────────────
+   En descendant, il ne garde que sa glace et rapetisse : il reste là, il ne
+   cache plus la lecture. Il revient entier dès qu'on remonte — le geste de
+   quelqu'un qui cherche à appeler. `data-mirror` est posé par
+   `MirrorRetract`. Courbe de tiroir : un objet qui se replie, pas qui
+   apparaît. */
+.rs-mirror {
+  transform-origin: 50% 0;
+  transition: scale 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rs-mirror-body {
+  clip-path: inset(0 0 0 0 round 22px 22px 30px 30px / 18px 18px 26px 26px);
+  transition: clip-path 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rs-mirror-line {
+  transition: opacity 200ms ease;
+}
+
+html[data-mirror="compact"] .rs-mirror {
+  scale: 0.84;
+}
+
+html[data-mirror="compact"] .rs-mirror-body {
+  clip-path: inset(0 0 26px 0 round 22px 22px 28px 28px / 18px 18px 24px 24px);
+}
+
+html[data-mirror="compact"] .rs-mirror-line {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── « Comment ça se passe » : la route et ses panneaux (ADR-058) ──────────
+   Quatre étapes, quatre panneaux d'autoroute le long d'une route : bleu,
+   liseré blanc en retrait, coins arrondis, numéro dans son cartouche comme
+   un numéro de sortie. La route est verticale sur téléphone — on la
+   descend en faisant défiler — et horizontale sur grand écran. */
+.rs-route {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #1e2935 0%, #2c3a49 50%, #1e2935 100%);
+  box-shadow:
+    inset 3px 0 0 rgb(255 255 255 / 0.55),
+    inset -3px 0 0 rgb(255 255 255 / 0.55);
+}
+
+/* Le marquage central défile vers le bas : on avance sur la route.
+   Mouvement continu, donc `linear`. */
+.rs-route::after {
+  content: "";
+  position: absolute;
+  top: -28px;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  translate: -50% 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.9) 0 14px,
+    transparent 14px 28px
+  );
+  animation: rs-route 1.4s linear infinite;
+}
+
+@keyframes rs-route {
+  to {
+    transform: translateY(28px);
+  }
+}
+
+.rs-sign {
+  position: relative;
+  padding: 18px;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(170deg, #0a63d6 0%, var(--color-accent-dark) 100%);
+  outline: 2px solid #ffffff;
+  outline-offset: -7px;
+  box-shadow: 0 14px 28px -18px rgb(10 20 48 / 0.6);
+}
+
+/* Le support : du bord de la route au panneau. */
+.rs-sign::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  left: -22px;
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #a7b4c3, #6f7f92);
+}
+
+.rs-sign-n {
+  display: inline-grid;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  place-content: center;
+  border-radius: 5px;
+  background: #ffffff;
+  color: var(--color-accent-dark);
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+@media (min-width: 64rem) {
+  .rs-route {
+    top: auto;
+    right: 0;
+    width: auto;
+    height: 30px;
+    background: linear-gradient(180deg, #1e2935 0%, #2c3a49 50%, #1e2935 100%);
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 0.55),
+      inset 0 -3px 0 rgb(255 255 255 / 0.55);
+  }
+  .rs-route::after {
+    top: 50%;
+    right: 0;
+    bottom: auto;
+    left: -28px;
+    width: auto;
+    height: 3px;
+    translate: 0 -50%;
+    background: repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.9) 0 14px,
+      transparent 14px 28px
+    );
+    animation-name: rs-route-x;
+  }
+  .rs-sign::before {
+    top: auto;
+    bottom: -26px;
+    left: 50%;
+    width: 6px;
+    height: 26px;
+    translate: -50% 0;
+    background: linear-gradient(90deg, #a7b4c3, #6f7f92);
+  }
+}
+
+@keyframes rs-route-x {
+  to {
+    transform: translateX(28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-route::after {
+    animation: none;
+  }
+}
+
+/* ── Carrousel des offres (ADR-058) ────────────────────────────────────────
+   Défilement natif, aimanté carte par carte : le doigt garde la main, le
+   navigateur fait l'inertie. La carte suivante dépasse du bord — c'est elle
+   qui dit qu'on peut glisser, sans flèche ni mode d'emploi. */
+.rs-carousel {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.rs-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .rs-carousel {
+    scroll-snap-type: none;
+  }
+}
+
+.rs-cond > summary {
+  list-style: none;
+}
+
+.rs-cond > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Le chevron de « Voir les conditions » tourne à l'ouverture. */
+.rs-cond-chevron {
+  transition: rotate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rs-cond[open] .rs-cond-chevron {
+  rotate: 180deg;
+}
+
+/* ── Pied de page (ADR-058) ────────────────────────────────────────────────
+   Il reprend la jonction de la dernière section : même biais, et la moitié
+   de disque de points qui lui répond, du côté où elle tombe. Les règles
+   suivent celles des sections : dernière section impaire → jonction à
+   droite, paire → à gauche. */
+.rs-footer {
+  position: relative;
+  overflow: hidden;
+  margin-top: calc(-1 * var(--slant));
+  padding-top: var(--slant);
+  clip-path: polygon(0 0, 100% var(--slant), 100% 100%, 0 100%);
+}
+
+body:has(main > section:last-child:nth-of-type(odd)) .rs-footer {
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+}
+
+/* Sans section en dernier dans la page, pas de biais : rien à rejoindre. */
+body:not(:has(main > section:last-child)) .rs-footer {
+  margin-top: 0;
+  padding-top: 0;
+  clip-path: none;
+}
+
+/* Le logo de verre (ADR-072) : deux faces, un demi-tour d'écart. L'animation
+   reste en pause tant que `CrystalLogo` ne le voit pas à l'écran. */
+.rs-crystal {
+  position: relative;
+  width: min(300px, 76vw);
+  aspect-ratio: 808 / 335;
+}
+
+.rs-crystal-turn {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: rs-crystal-turn 9s linear infinite;
+  animation-play-state: paused;
+}
+
+.rs-crystal[data-run] .rs-crystal-turn {
+  animation-play-state: running;
+}
+
+.rs-crystal-turn img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.rs-crystal-turn .rs-crystal-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes rs-crystal-turn {
+  from {
+    transform: perspective(700px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(700px) rotateY(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-crystal-turn {
+    animation: none;
+  }
+}
+
+/* ── Mon suivi : la route d'avancement et le ticket de parrainage (ADR-076) ── */
+
+/* La même route que le n° 04, posée à plat : la voiture avance d'étape en étape. */
+.rs-trip {
+  position: relative;
+  height: 30px;
+  margin-inline: 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1e2935 0%, #2c3a49 50%, #1e2935 100%);
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 0 rgb(255 255 255 / 0.55);
+}
+
+.rs-trip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  left: 10px;
+  height: 3px;
+  translate: 0 -50%;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.85) 0 12px,
+    transparent 12px 24px
+  );
+}
+
+.rs-trip-car {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-content: center;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 10px 20px -8px rgb(194 65 12 / 0.7);
+}
+
+/* La plaque, comme dans le formulaire : c'est elle qui dit « votre voiture ». */
+.rs-plate {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 2px #0a1430,
+    0 6px 14px -8px rgb(10 20 48 / 0.5);
+}
+
+.rs-plate-side {
+  display: grid;
+  width: 22px;
+  place-content: center;
+  background: #003399;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.rs-plate-num {
+  padding: 0.3rem 0.65rem;
+  color: #0a1430;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Le ticket : deux encoches et un pointillé, de quoi se « détacher » et se donner.
+   Les encoches sont percées par le masque : elles laissent voir la page. */
+.rs-ticket {
+  --notch: 13px;
+  --tear: 212px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: linear-gradient(150deg, var(--color-accent) 0%, var(--color-accent-dark) 100%);
+  color: #fff;
+  box-shadow: 0 28px 50px -30px rgb(17 32 66 / 0.75);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--tear), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--tear), transparent 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--tear), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--tear), transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+.rs-ticket-tear {
+  position: absolute;
+  top: var(--tear);
+  right: 22px;
+  left: 22px;
+  border-top: 2px dashed rgb(255 255 255 / 0.45);
+}
+
+.rs-ticket-body {
+  display: flex;
+  min-height: calc(var(--tear) + 1px);
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+
+.rs-ticket-stub {
+  padding: 1.5rem;
+}
+
+/* Le choix du versement : deux grandes tuiles, pas deux boutons radio. */
+.rs-tile {
+  display: flex;
+  cursor: pointer;
+  flex-direction: column;
+  gap: 0.625rem;
+  border: 2px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-bg);
+  padding: 1rem;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.rs-tile:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.rs-tile:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── La carte de fidélité (ADR-077) : un objet sombre, à part du ticket bleu. ─ */
+.rs-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: linear-gradient(155deg, #123e6d 0%, #112042 55%, #0a1430 100%);
+  padding: 1.25rem;
+  box-shadow: 0 28px 50px -30px rgb(10 20 48 / 0.8);
+}
+
+/* Un reflet de vitrage passe une fois sur la carte, à son apparition (ADR-093). */
+.rs-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  z-index: -1;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: skewX(-18deg);
+  animation: rs-glass 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+  pointer-events: none;
+}
+
+@keyframes rs-glass {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 420% 0;
+  }
+}
+
+.rs-card-slot {
+  display: grid;
+  aspect-ratio: 1;
+  place-content: center;
+  border: 2px dashed rgb(255 255 255 / 0.4);
+  border-radius: 999px;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.rs-card-slot.is-on {
+  border: 0;
+  background: #fff;
+  color: var(--color-accent-dark);
+}
+
+/* ── L'espace client (ADR-085) ───────────────────────────────────────────────
+   Une application dans le site : plus d'en-tête ni de pied de page, cinq onglets en
+   bas sur téléphone, une colonne à l'ordinateur. Fond bleu très pâle, cartes blanches :
+   le rythme du site. La plaque, la route et la ligne de points restent la signature. */
+/* Seulement si l'espace est **affiché** (ADR-097). Avec `cacheComponents`, Next
+   garde dans la page, masqué (`style="display: none !important"`), l'écran qu'on
+   vient de quitter : sans cette condition, passer de l'espace au site par un lien
+   laissait le site sans rétroviseur, sans barre du bas ni pied de page. */
+/* Sauf le voile de l'intro, qui joue aussi à l'ouverture de l'espace (ADR-113). */
+body:has(.rs-espace:not([style*="display: none"])) > :not(main):not(script):not(.rs-intro) {
+  display: none !important;
+}
+
+.rs-espace {
+  min-height: 100dvh;
+  background: var(--color-page);
+  color: var(--color-fg);
+}
+
+.rs-e-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.rs-e-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg);
+  padding: 1.25rem 0.875rem 1rem;
+}
+
+.rs-e-brand {
+  padding-inline: 0.5rem;
+}
+
+.rs-e-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.rs-e-tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  padding-inline: 0.75rem;
+  color: var(--color-muted);
+  font-weight: 600;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+/* Le fond de l'onglet actif est la pastille (`.rs-e-pill`), qui glisse d'un onglet à l'autre. */
+.rs-e-tab[aria-current="page"] {
+  color: var(--color-accent-dark);
+}
+
+.rs-e-glyph {
+  position: relative;
+  display: grid;
+  place-content: center;
+}
+
+.rs-e-count {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  place-content: center;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-bg);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.rs-e-account {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  padding-inline: 0.5rem;
+  font-weight: 600;
+  color: var(--color-fg-strong);
+}
+
+.rs-e-accountname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-e-avatar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+  font-family: var(--font-display-full);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.rs-e-main {
+  min-width: 0;
+}
+
+.rs-e-page {
+  margin-inline: auto;
+  max-width: 72rem;
+  padding: 2.5rem 2rem 4rem;
+}
+
+.rs-e-page:not(:has(.rs-e-home)) {
+  max-width: 44rem;
+}
+
+.rs-e-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.rs-e-col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.rs-e-card {
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+  padding: 1.25rem;
+  box-shadow:
+    0 0 0 1px var(--ring-hairline),
+    0 14px 34px -28px rgb(17 32 66 / 0.5);
+}
+
+/* La demande d'avis : un filet de points au-dessus, pour la distinguer sans la colorer. */
+.rs-e-ask {
+  background: linear-gradient(180deg, var(--color-accent-soft) 0%, var(--color-bg) 70%);
+}
+
+.rs-e-star {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-content: center;
+  border-radius: 0.5rem;
+}
+
+.rs-e-row {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 0.875rem;
+  padding-block: 0.75rem;
+}
+
+.rs-e-figs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0;
+}
+
+.rs-e-fig {
+  display: flex;
+  min-height: 92px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.875rem 1.25rem;
+}
+
+.rs-e-fig + .rs-e-fig {
+  border-left: 1px solid var(--color-border);
+}
+
+.rs-e-figvalue {
+  color: var(--color-fg-strong);
+  font-family: var(--font-display-full);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.rs-e-figlabel {
+  margin-top: 0.125rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.rs-e-timeline {
+  margin-top: 1.5rem;
+}
+
+.rs-e-timeline > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.rs-e-timeline > li:last-child > div {
+  padding-bottom: 0;
+}
+
+.rs-e-tick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+}
+
+.rs-e-tick > svg {
+  position: absolute;
+  top: 6px;
+  margin: 0;
+  stroke: #fff;
+}
+
+.rs-e-tick::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-bg);
+}
+
+.rs-e-tick[data-state="done"]::before,
+.rs-e-tick[data-state="now"]::before {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.rs-e-tick[data-state="now"]::before {
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+
+.rs-e-solid {
+  width: 2px;
+  flex: 1;
+  background: var(--color-accent);
+}
+
+.rs-e-dots.rs-dotline {
+  height: auto;
+  min-height: 32px;
+  flex: 1;
+  margin-top: 4px;
+}
+
+.rs-e-facts {
+  margin-top: 0.75rem;
+}
+
+.rs-e-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  padding-block: 0.625rem;
+}
+
+.rs-e-facts > div:first-child {
+  border-top: 0;
+}
+
+.rs-e-facts dt {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.rs-e-facts dd {
+  color: var(--color-fg-strong);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.rs-e-ribline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  padding: 0.75rem 0.875rem;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.rs-e-install {
+  display: flex;
+  gap: 0.875rem;
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+  padding: 1.25rem;
+  box-shadow: 0 0 0 1px var(--ring-hairline);
+}
+
+.rs-e-install-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  place-content: center;
+  border-radius: 0.75rem;
+  background: var(--color-bg);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 8px 16px -10px rgb(17 32 66 / 0.5);
+  color: var(--color-fg);
+  font-family: var(--font-display-full);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rs-e-sheet {
+  width: min(100% - 2rem, 28rem);
+  margin: auto;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--color-bg);
+  padding: 1.5rem;
+  color: var(--color-fg);
+  box-shadow: 0 30px 70px -20px rgb(10 20 48 / 0.5);
+}
+
+.rs-e-sheet::backdrop {
+  background: rgb(10 20 48 / 0.45);
+}
+
+.rs-e-steps-install {
+  counter-reset: step;
+  margin-top: 1rem;
+}
+
+.rs-e-steps-install > li {
+  position: relative;
+  counter-increment: step;
+  padding: 0.5rem 0 0.5rem 2.5rem;
+  line-height: 1.45;
+}
+
+.rs-e-steps-install > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+  font-weight: 700;
+}
+
+/* Le chargement brille doucement de gauche à droite (ADR-093). */
+.rs-e-skel {
+  display: block;
+  border-radius: var(--radius-card);
+  background: linear-gradient(100deg, #ffede0 30%, #f6f7fb 50%, #ffede0 70%);
+  background-size: 300% 100%;
+  animation: rs-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes rs-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* « Enregistré » : la coche se dessine (`DrawnCheck`, ADR-093). */
+.rs-drawn path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: rs-draw 0.4s ease-out 0.08s forwards;
+}
+
+@keyframes rs-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Le curseur du code à 6 chiffres (`CodeInput`). */
+.rs-otp-caret {
+  animation: rs-caret 1s steps(2, start) infinite;
+}
+
+@keyframes rs-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ── La feuille du bas (`Sheet`, ADR-093) ─────────────────────────────────────
+   L'élément <dialog> du navigateur : premier plan, focus gardé, Échap. Il monte du bas
+   sur téléphone, s'ouvre au centre à l'ordinateur. Entrée et sortie en CSS
+   (`@starting-style`) ; un navigateur trop ancien l'affiche sans animation. */
+html:has(.rs-sheet[open]) {
+  overflow: hidden;
+}
+
+.rs-sheet {
+  inset: auto 0 0;
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 36rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  box-shadow: 0 -18px 50px -30px rgb(10 20 48 / 0.6);
+  translate: 0 100%;
+  transition:
+    translate 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.rs-sheet[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .rs-sheet[open] {
+    translate: 0 100%;
+  }
+}
+
+.rs-sheet::backdrop {
+  background: rgb(10 20 48 / 0);
+  transition:
+    background-color 300ms ease,
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.rs-sheet[open]::backdrop {
+  background: rgb(10 20 48 / 0.45);
+}
+
+@starting-style {
+  .rs-sheet[open]::backdrop {
+    background: rgb(10 20 48 / 0);
+  }
+}
+
+.rs-sheet-body {
+  padding: 0.625rem 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.rs-sheet-grip {
+  display: block;
+  width: 3rem;
+  height: 0.3125rem;
+  margin: 0 auto 0.875rem;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+}
+
+@media (min-width: 768px) {
+  .rs-sheet {
+    inset: 0;
+    margin: auto;
+    max-width: 30rem;
+    border-radius: 1.5rem;
+    translate: 0 0;
+    opacity: 0;
+    scale: 0.97;
+    transition:
+      opacity 200ms ease,
+      scale 200ms ease,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  .rs-sheet[open] {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @starting-style {
+    .rs-sheet[open] {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+
+  .rs-sheet-body {
+    padding: 1.5rem;
+  }
+
+  .rs-sheet-grip {
+    display: none;
+  }
+}
+
+/* ── Entre deux écrans (ADR-093) ──────────────────────────────────────────────
+   Au toucher d'un onglet, la pastille glisse jusqu'à lui (View Transitions, fait par le
+   navigateur, sans bibliothèque) ; puis l'écran arrive en montant à peine. */
+.rs-e-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background: var(--color-accent-soft);
+  view-transition-name: rs-e-pill;
+}
+
+::view-transition-group(rs-e-pill) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root:has(.rs-espace:not([style*="display: none"]))::view-transition-old(root),
+:root:has(.rs-espace:not([style*="display: none"]))::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* L'écran n'a plus d'entrée à lui (260 ms, retirée par ADR-097) : ce sont ses
+   textes qui arrivent, comme sur le site — un seul système d'apparitions. */
+
+.rs-espace a:focus-visible,
+.rs-espace button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rs-e-tab:not([aria-current="page"]):hover {
+    background: var(--color-surface);
+    color: var(--color-fg);
+  }
+
+  .rs-e-row:hover span {
+    color: var(--color-accent-dark);
+  }
+}
+
+@media (max-width: 1100px) {
+  .rs-e-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rs-e-page {
+    max-width: 44rem;
+  }
+}
+
+/* Téléphone : une barre en haut, les onglets sous le pouce. */
+@media (max-width: 767.98px) {
+  .rs-e-shell {
+    display: block;
+  }
+
+  /* Trois colonnes : le logo au centre, là où l'intro vient le poser
+     (ADR-113), le compte à droite. La barre d'onglets est fixée en bas. */
+  .rs-e-side {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    height: auto;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  }
+
+  .rs-e-brand {
+    grid-column: 2;
+    padding-inline: 0;
+  }
+
+  .rs-e-accountname {
+    display: none;
+  }
+
+  .rs-e-account {
+    grid-column: 3;
+    justify-self: end;
+    min-height: 44px;
+    padding-inline: 0;
+  }
+
+  .rs-e-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .rs-e-tab {
+    min-height: 58px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1875rem;
+    border-radius: 0;
+    padding-inline: 0;
+    font-size: 0.75rem;
+  }
+
+  .rs-e-tab[aria-current="page"] {
+    background: transparent;
+    color: var(--color-accent);
+  }
+
+  /* Sur téléphone, la pastille se loge derrière l'icône. */
+  .rs-e-pill {
+    inset: 5px auto auto 50%;
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    translate: -50% 0;
+  }
+
+  .rs-e-page {
+    padding: 1.5rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-e-tab {
+    transition: none;
+  }
+
+  .rs-card::after,
+  .rs-e-skel,
+  .rs-drawn path,
+  .rs-otp-caret {
+    animation: none;
+  }
+
+  .rs-drawn path {
+    stroke-dashoffset: 0;
+  }
+
+  .rs-sheet,
+  .rs-sheet::backdrop {
+    transition: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Le panel d'administration, Express Gestion (ADR-079, refait par ADR-104) : sa feuille
+   de style vit à côté de lui (`app/administration/sso/admin.css`) et ne se
+   charge que dans le panel. Le site public n'en porte plus le poids. */

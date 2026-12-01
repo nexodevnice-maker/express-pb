@@ -1,0 +1,82 @@
+/* Express PB — tokens. Palette tirée du logo fourni (2026-12-01) : bleu nuit
+   #112042, orange #ED772F, blanc. L'accent est un orange brûlé de la même
+   famille (#C2410C, 5,18:1 sous un texte blanc) ; l'orange vif du logo reste
+   décoratif ou posé sur bleu nuit (5,56:1). Les commentaires ci-dessous
+   décrivent la structure héritée du modèle ; les valeurs sont celles d'Express PB.
+
+   Règle maîtresse depuis ADR-052 : **le bleu se pose en grandes surfaces**.
+   Avant, il « ne faisait qu'épauler » (≤ 15 % de la page) sur un fond gris
+   bleuté — et le site paraissait vide. La structure vient de la référence
+   (0impact.fr), mesurée le 2026-10-30 par fréquence d'usage : bleu
+   électrique en aplats, blanc, panneaux bleu très pâle, marine profond,
+   filets bleu pâle. Les valeurs, elles, sont calées sur le logo d'Express PB
+   et non copiées : ressembler trait pour trait à un concurrent direct, c'est
+   risquer qu'un client confonde les deux marques.
+
+   Tous les contrastes recalculés le 2026-10-30 (WCAG 2.1), détail dans
+   docs/05_DESIGN_SYSTEM/DESIGN_SYSTEM.md. */
+
+@theme {
+  /* Fonds. Les sections alternent blanc et bleu très pâle : c'est ce rythme,
+     et non un gris neutre, qui donne une page pleine. */
+  --color-page: #f3f5fa; /* panneaux et sections — remplace le gris #e9eff6 */
+  --color-bg: #ffffff; /* cartes et sections blanches */
+  --color-surface: #f8f9fc; /* panneau posé dans une section blanche */
+
+  /* Texte — inchangé : il passait déjà, il passe mieux sur le fond pâle. */
+  --color-fg: #112042; /* 16.04:1 sur blanc */
+  --color-fg-strong: #0a1430; /* 18.17:1 sur blanc */
+  --color-muted: #4b5873; /* 7.14:1 sur blanc · 6.54:1 sur #f3f5fa */
+
+  /* Bordures.
+     `border` : filet décoratif, sans exigence de contraste.
+     `border-strong` : **contour de contrôle** (case, bouton radio, champ).
+     L'AA (1.4.11) y demande 3:1 ; l'ancienne valeur #b6c7d6 était à 1.7:1,
+     un défaut antérieur corrigé au passage. */
+  --color-border: #dce2ee;
+  --color-border-strong: #7a88a8; /* 3.55:1 sur blanc · 3.26:1 sur #f3f5fa */
+
+  /* Bleu. Teinte 215° : entre les bleus du logo (207–212°) et celui de la
+     référence (220°) — aussi électrique, mais de la famille Express PB. */
+  --color-accent: #c2410c; /* orange brûlé : texte blanc dessus 5.18:1 · texte orange sur #f3f5fa 4.75:1 */
+  --color-accent-dark: #9a3412; /* survol, et texte orange posé sur accent-soft (6.42:1) */
+  --color-accent-bright: #ed772f; /* orange vif du logo — décoratif, ou texte sur bleu nuit (5.56:1) */
+  /* État « sélectionné ». Le bleu d'accent n'y tient que 4.37:1 : un texte
+     posé dessus prend `accent-dark`. */
+  --color-accent-soft: #ffede0;
+  /* Titre en surbrillance sur un aplat bleu : 3.89:1, suffisant au-delà de
+     24 px gras (seuil 3:1), jamais pour du texte courant. */
+  --color-on-accent-hl: #ffe1cc;
+  --color-glass: #c2e2f9; /* « bleu vitre » de la mascotte — décoratif */
+  --color-glass-deep: #5aaeec; /* bas de vitre — profondeur et reflet */
+
+  /* Marine — blocs sombres, rétroviseur, pied de page. */
+  --color-navy: #112042;
+  --color-navy-deep: #0a1430;
+
+  /* Service tiers */
+  --color-whatsapp: #25d366;
+
+  /* États de formulaire */
+  --color-error: #b3261e; /* 6.47:1 sur blanc */
+  --color-success: #0f6b3f; /* 5.59:1 sur blanc */
+  --color-warning-bg: #fff7e6;
+  --color-warning-border: #e0a528;
+  --color-warning-fg: #6b4a00;
+
+  /* Typographie — texte courant (ADR-015) et titres (ADR-055) */
+  --font-sans: var(--font-app-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-app-display), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Saira à toutes ses largeurs utilisées (100 à 112 %), pour Express Gestion,
+     l'espace client et la consigne de l'intro (ADR-111). */
+  --font-display-full: var(--font-app-display-full), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Rayons. La pastille est ce qui donne le fini : les boutons sont des
+     pastilles, les champs de saisie restent des rectangles arrondis. */
+  --radius-pill: 9999px;
+  --radius-btn: 0.75rem; /* champs de saisie */
+  --radius-card: 1.125rem;
+
+  /* Liseré d un cheveu, à la place d une bordure franche */
+  --ring-hairline: rgb(17 32 66 / 0.12);
+}

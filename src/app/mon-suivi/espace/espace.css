@@ -1,0 +1,273 @@
+/* Chargé par le cadre de l'espace (layout.tsx), pas par globals.css : le cache de
+   compilation de la production avait resservi l'ancienne feuille (LESSONS_LEARNED, 2026-11-04). */
+/* ── Refonte de l'espace client (ADR-094) ─────────────────────────────────────
+   Un bandeau bleu qui dit où en est la demande, des gestes rapides sous le pouce,
+   des tuiles de gains, un en-tête de profil. Mêmes couleurs que le site. */
+.rs-e-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  padding: 1.5rem 1.25rem 1.375rem;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.16), transparent 55%),
+    linear-gradient(155deg, var(--color-accent) 0%, #0a4f9e 48%, #112042 100%);
+  box-shadow: 0 30px 60px -36px rgb(17 32 66 / 0.9);
+}
+
+/* La découpe d'un pare-brise, en filet, comme le hero du site (ADR-013). */
+.rs-e-hero::before {
+  content: "";
+  position: absolute;
+  inset: auto -25% -62% -25%;
+  z-index: -1;
+  height: 100%;
+  border: 2px solid rgb(255 255 255 / 0.13);
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+}
+
+.rs-e-hero-hello {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.rs-e-hero-title {
+  margin-top: 0.875rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.rs-e-hero-meta {
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.rs-e-hero-next {
+  margin-top: 1rem;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.93);
+}
+
+.rs-e-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.rs-e-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+}
+
+.rs-e-steps > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rs-e-steps-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+}
+
+.rs-e-steps > li[data-on] .rs-e-steps-bar {
+  background: #fff;
+}
+
+.rs-e-steps > li[aria-current] .rs-e-steps-bar {
+  animation: rs-e-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes rs-e-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.rs-e-steps-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.rs-e-steps > li[data-on] .rs-e-steps-label {
+  color: #fff;
+}
+
+.rs-e-quick {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+
+.rs-e-quick-item {
+  display: flex;
+  min-height: 86px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 1.125rem;
+  background: var(--color-bg);
+  box-shadow:
+    0 0 0 1px var(--ring-hairline),
+    0 14px 34px -28px rgb(17 32 66 / 0.5);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-fg-strong);
+  text-align: center;
+  transition: transform 120ms ease;
+}
+
+.rs-e-quick-item:active {
+  transform: scale(0.96);
+}
+
+.rs-e-quick-ico {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+.rs-e-quick-item--wa .rs-e-quick-ico {
+  background: rgb(37 211 102 / 0.16);
+  color: #0f7a3c;
+}
+
+.rs-e-stats {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+}
+
+.rs-e-stat {
+  display: flex;
+  min-height: 132px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+  padding: 1rem 1.125rem;
+  box-shadow:
+    0 0 0 1px var(--ring-hairline),
+    0 14px 34px -28px rgb(17 32 66 / 0.5);
+  color: var(--color-fg-strong);
+}
+
+.rs-e-stat--card {
+  background: linear-gradient(155deg, #123e6d 0%, #112042 55%, #0a1430 100%);
+  box-shadow: 0 24px 44px -30px rgb(10 20 48 / 0.85);
+  color: #fff;
+}
+
+.rs-e-stat-value {
+  font-family: var(--font-display);
+  font-size: 2.375rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.rs-e-stat-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.rs-e-stat-bar {
+  display: block;
+  height: 6px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.rs-e-stat-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: inherit;
+  background: #fff;
+}
+
+.rs-e-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-accent-dark);
+}
+
+.rs-e-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.rs-e-status[data-status="annulee"] {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.rs-e-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1.5rem;
+  padding: 1.25rem;
+  color: #fff;
+  background: linear-gradient(155deg, var(--color-accent) 0%, #0a4f9e 48%, #112042 100%);
+  box-shadow: 0 30px 60px -36px rgb(17 32 66 / 0.9);
+}
+
+.rs-e-profile-avatar {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  place-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-e-steps > li[aria-current] .rs-e-steps-bar,
+  .rs-e-quick-item {
+    animation: none;
+    transition: none;
+  }
+}
